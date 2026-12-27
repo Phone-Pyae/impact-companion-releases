@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IMPACT Companion — Download Android App</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Myanmar:wght@400;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            sch: {
+              teal: '#006D77',
+              dark: '#004B52',
+              light: '#E6F4F5',
+              sun: '#F59E0B',
+            }
+          },
+          fontFamily: {
+            sans: ['"Noto Sans Myanmar"', 'system-ui', '-apple-system', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: "Noto Sans Myanmar", system-ui, -apple-system, sans-serif;
+      background: linear-gradient(180deg, #F0FDFA 0%, #F4F7F8 45%, #F8FAFC 100%);
+      color: #0F172A;
+    }
+    #pageQrContainer img,
+    #pageQrContainer canvas {
+      margin: 0 auto;
+      border-radius: 0.5rem;
+    }
+  </style>
+</head>
+<body class="min-h-screen py-6 px-4">
+  <main class="max-w-xl mx-auto space-y-5">
+    <!-- Top Language Switch -->
+    <div class="flex justify-end">
+      <button id="langBtn" type="button"
+        class="px-3.5 py-1.5 rounded-full border border-sch-teal text-sch-teal bg-white text-xs font-bold hover:bg-sch-light transition">
+        English
+      </button>
+    </div>
+
+    <!-- Hero Download Card -->
+    <section class="bg-white rounded-3xl shadow-md border border-slate-200 p-6 sm:p-8 text-center">
+      <img id="appLogo" alt="IMPACT Companion Logo"
+        class="w-24 h-24 mx-auto rounded-2xl shadow-sm bg-white p-1.5 border border-slate-100 object-contain mb-4" />
+      <h1 class="text-2xl font-bold text-sch-dark">IMPACT Companion</h1>
+      <p class="text-sm font-semibold text-slate-600 mt-0.5">Sun Community Health</p>
+
+      <div class="mt-3 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sch-light text-sch-dark text-xs font-bold">
+        <span id="versionBadge">v1.0.0</span>
+        <span>•</span>
+        <span>Android 7.0+ (APK)</span>
+      </div>
+
+      <p id="releaseNotes" class="mt-4 text-sm text-slate-700 leading-relaxed"></p>
+
+      <!-- Live Download Buttons Container -->
+      <div id="downloadButtons" class="mt-6 space-y-3"></div>
+
+      <p id="statusNote" class="mt-3 text-xs text-slate-500"></p>
+    </section>
+
+    <!-- 3-Step Install Guide Card -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+      <h2 id="guideHeading" class="text-base font-bold text-sch-dark mb-4"></h2>
+      <ol id="guideSteps" class="space-y-3.5 text-sm text-slate-700"></ol>
+    </section>
+
+    <!-- Shareable Training QR Card -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 text-center">
+      <h2 id="qrHeading" class="text-base font-bold text-sch-dark"></h2>
+      <p id="qrSubtitle" class="text-xs text-slate-600 mt-1 mb-4"></p>
+      <div class="inline-block p-3 bg-white rounded-2xl border-2 border-teal-100 shadow-sm">
+        <div id="pageQrContainer"></div>
+      </div>
+      <p id="qrUrlText" class="mt-3 text-xs text-slate-500 break-all"></p>
+      <button id="copyLinkBtn" type="button"
+        class="mt-3 px-4 py-2 rounded-xl border border-sch-teal text-sch-teal text-xs font-bold hover:bg-sch-light transition"></button>
+    </section>
+
+    <footer class="text-center text-xs text-slate-500 pb-4">
+      IMPACT Companion • Sun Community Health
+    </footer>
+  </main>
+
+  <script>
+    'use strict';
+
+    const API_URL = 'https://script.google.com/macros/s/AKfycbzr6OsG0UY4A1KaHazyrpOOHHw6g43DBEZ9ysP77q_0Vmwm8Naf_dESaWDdATJWz2uQ/exec';
+    const DEFAULT_FALLBACK_UPDATE = {
+      latest_version: '1.0.0',
+      latest_build_number: 1,
+      release_notes_my: 'IMPACT Companion v1.0.0 — ဗီဒီယို၊ စာစောင်၊ ဆေးခန်းသုံး/အမြန်သုံး ကိရိယာများနှင့် SSV မှတ်တမ်းစနစ်။',
+      release_notes_en: 'IMPACT Companion v1.0.0 — Offline media, Clinical & Field Quick Tools, and SSV Check-In.',
+      apk_arm64_url: 'https://github.com/Phone-Pyae/impact-companion-releases/releases/download/v1.0.0/IMPACT_Companion_v1.0.0_arm64-v8a.apk',
+      apk_universal_url: 'https://github.com/Phone-Pyae/impact-companion-releases/releases/download/v1.0.0/IMPACT_Companion_v1.0.0_universal.apk',
+      apk_armeabi_url: 'https://github.com/Phone-Pyae/impact-companion-releases/releases/download/v1.0.0/IMPACT_Companion_v1.0.0_armeabi-v7a.apk',
+    };
+    const EMBEDDED_LOGO_DATA_URI = 'data:image/png;base64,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';
+
+    const state = {
+      lang: localStorage.getItem('impact_dl_lang') === 'en' ? 'en' : 'my',
+      updateInfo: DEFAULT_FALLBACK_UPDATE,
+    };
+
+    const STR = {
+      my: {
+        langToggle: 'English',
+        defaultNotes: 'AMW/CHW၊ Sun GP နှင့် SCH ဝန်ထမ်းများအတွက် အော့ဖ်လိုင်း ဗီဒီယို၊ စာစောင်၊ အထောက်အကူကိရိယာများနှင့် SSV မှတ်တမ်းစနစ်။',
+        dlUniversal: 'APK ဒေါင်းလုဒ်ဆွဲမည် (ဖုန်းအားလုံးအတွက် — Universal 75 MB)',
+        dlArm64: 'APK ဒေါင်းလုဒ်ဆွဲမည် (အကြံပြု • ခေတ်မီ Android 64-bit — 27 MB)',
+        dlArmeabi: 'APK ဒေါင်းလုဒ်ဆွဲမည် (ဖုန်းအဟောင်း 32-bit — 24 MB)',
+        notConfigured: 'Google Sheet (App_Config) ထဲတွင် APK File ID / Link မထည့်ရသေးပါ။ Admin ထံ ဆက်သွယ်ပါ။',
+        loadingMeta: 'နောက်ဆုံးဗားရှင်း စစ်ဆေးနေသည်...',
+        readyNote: 'ဗားရှင်းအသစ်ထွက်တိုင်း App ထဲမှ "Check for Updates" ဖြင့် တိုက်ရိုက် Update လုပ်နိုင်ပါသည်။',
+        guideHeading: 'Android ဖုန်းတွင် သွင်းနည်း (အဆင့် ၃ ဆင့်)',
+        steps: [
+          ['၁။ APK ဒေါင်းလုဒ်ဆွဲပြီး ဖွင့်ပါ', 'အပေါ်မှ ဒေါင်းလုဒ်ခလုတ်ကိုနှိပ်ပြီး ဒေါင်းလုဒ်ပြီးဆုံးပါက ဖိုင်ကို နှိပ်ဖွင့်ပါ။'],
+          ['၂။ "Install unknown apps" ခွင့်ပြုပါ', 'ဖုန်းမှ ခွင့်ပြုချက်တောင်းပါက Settings → Allow from this source ကို တစ်ကြိမ်ဖွင့်ပေးပြီး ပြန်ထွက်ကာ Install နှိပ်ပါ။'],
+          ['၃။ Play Protect သတိပေးချက်ပေါ်ပါက', '"Unrecognized developer" သို့မဟုတ် "Unsafe app blocked" ပေါ်လာပါက "More details" → "Install anyway" ကို နှိပ်ပြီး ဆက်သွင်းပါ။ (SCH မှ တရားဝင်ထုတ်လုပ်ထားသော App ဖြစ်ပါသည်။)'],
+        ],
+        qrHeading: 'သင်တန်း / အစည်းအဝေးတွင် မျှဝေရန် QR Code',
+        qrSubtitle: 'ဤ QR Code ကို တဖက်ဖုန်းဖြင့် Scan ဖတ်ပြီး IMPACT Companion ကို တိုက်ရိုက်ဒေါင်းလုဒ်ဆွဲနိုင်ပါသည်။',
+        copyLink: 'Download Link ကူးယူမည်',
+        copied: 'Link ကူးယူပြီးပါပြီ!',
+      },
+      en: {
+        langToggle: 'မြန်မာ',
+        defaultNotes: 'Offline IEC videos, job aids, clinical & quick tools, and SSV check-ins for AMW/CHWs, Sun GPs, and SCH staff.',
+        dlUniversal: 'Download APK (All Android Phones — Universal 75 MB)',
+        dlArm64: 'Download APK (Recommended • Modern 64-bit Android — 27 MB)',
+        dlArmeabi: 'Download APK (Older 32-bit Android Phones — 24 MB)',
+        notConfigured: 'APK link is not yet configured in Google Sheet (App_Config). Contact your SCH Admin.',
+        loadingMeta: 'Checking latest release...',
+        readyNote: 'Future updates can be installed directly inside the app via Check for Updates.',
+        guideHeading: 'How to Install on Android (3 Easy Steps)',
+        steps: [
+          ['1. Download & Open the APK', 'Tap the download button above, then open the downloaded .apk file from your notifications or Downloads folder.'],
+          ['2. Allow "Install unknown apps"', 'If prompted by Android, tap Settings → enable "Allow from this source", then tap Install.'],
+          ['3. If Google Play Protect appears', 'Tap "More details" → "Install anyway". This is normal for official organization apps distributed outside Play Store.'],
+        ],
+        qrHeading: 'Shareable QR Code for Trainings & Orientation',
+        qrSubtitle: 'Scan this QR code with another Android phone to open this download page directly.',
+        copyLink: 'Copy Download Link',
+        copied: 'Link copied!',
+      }
+    };
+
+    const t = (k) => STR[state.lang][k] || STR.en[k] || k;
+
+    function clearEl(node) {
+      while (node.firstChild) node.removeChild(node.firstChild);
+    }
+
+    function resolveApkHref(driveId, directUrl) {
+      const d = (directUrl || '').trim();
+      const id = (driveId || '').trim();
+      if (d && !d.toLowerCase().includes('drive.google.com') && !d.toLowerCase().includes('docs.google.com')) {
+        return d;
+      }
+      let effectiveId = id && !id.startsWith('REPLACE_WITH_') ? id : '';
+      if (!effectiveId && d) {
+        const m = d.match(/\/file\/d\/([a-zA-Z0-9_-]+)/) || d.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+        if (m) effectiveId = m[1];
+      }
+      if (!effectiveId) return '';
+      return `https://drive.google.com/uc?export=download&id=${encodeURIComponent(effectiveId)}`;
+    }
+
+    function render() {
+      document.documentElement.lang = state.lang;
+      localStorage.setItem('impact_dl_lang', state.lang);
+
+      document.getElementById('langBtn').textContent = t('langToggle');
+      document.getElementById('guideHeading').textContent = t('guideHeading');
+      document.getElementById('qrHeading').textContent = t('qrHeading');
+      document.getElementById('qrSubtitle').textContent = t('qrSubtitle');
+      document.getElementById('copyLinkBtn').textContent = t('copyLink');
+
+      const u = state.updateInfo || {};
+      const ver = u.latest_version || '1.0.0';
+      const build = u.latest_build_number || 1;
+      document.getElementById('versionBadge').textContent = `v${ver} (Build ${build})`;
+
+      const notes = state.lang === 'my'
+        ? (u.release_notes_my || u.release_notes_en || t('defaultNotes'))
+        : (u.release_notes_en || u.release_notes_my || t('defaultNotes'));
+      document.getElementById('releaseNotes').textContent = notes;
+
+      // Render download buttons
+      const btnWrap = document.getElementById('downloadButtons');
+      clearEl(btnWrap);
+
+      const uniUrl = resolveApkHref(u.apk_universal_drive_id, u.apk_universal_url);
+      const arm64Url = resolveApkHref(u.apk_arm64_drive_id, u.apk_arm64_url);
+      const armeabiUrl = resolveApkHref(u.apk_armeabi_drive_id, u.apk_armeabi_url);
+
+      const links = [];
+      if (arm64Url) links.push({ href: arm64Url, label: t('dlArm64'), primary: true });
+      if (uniUrl) links.push({ href: uniUrl, label: t('dlUniversal'), primary: !arm64Url });
+      if (armeabiUrl) links.push({ href: armeabiUrl, label: t('dlArmeabi'), primary: false });
+
+      if (links.length === 0) {
+        const notice = document.createElement('div');
+        notice.className = 'rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 px-4 py-3 text-xs font-semibold';
+        notice.textContent = t('notConfigured');
+        btnWrap.appendChild(notice);
+      } else {
+        for (const item of links) {
+          const a = document.createElement('a');
+          a.href = item.href;
+          a.target = '_blank';
+          a.rel = 'noopener noreferrer';
+          a.className = item.primary
+            ? 'block w-full py-3.5 px-5 rounded-2xl bg-sch-teal hover:bg-sch-dark text-white font-bold text-sm shadow-sm transition'
+            : 'block w-full py-3 px-5 rounded-2xl border-2 border-sch-teal text-sch-teal hover:bg-sch-light font-bold text-sm transition';
+          a.textContent = item.label;
+          btnWrap.appendChild(a);
+        }
+      }
+
+      document.getElementById('statusNote').textContent = t('readyNote');
+
+      // Render install steps safely
+      const stepsEl = document.getElementById('guideSteps');
+      clearEl(stepsEl);
+      for (const [heading, detail] of STR[state.lang].steps) {
+        const li = document.createElement('li');
+        li.className = 'rounded-xl bg-slate-50 border border-slate-100 p-3.5';
+        const h = document.createElement('p');
+        h.className = 'font-bold text-slate-900';
+        h.textContent = heading;
+        const p = document.createElement('p');
+        p.className = 'text-xs text-slate-600 mt-1 leading-relaxed';
+        p.textContent = detail;
+        li.appendChild(h);
+        li.appendChild(p);
+        stepsEl.appendChild(li);
+      }
+    }
+
+    function renderPageQr() {
+      const url = window.location.href;
+      document.getElementById('qrUrlText').textContent = url;
+      const container = document.getElementById('pageQrContainer');
+      clearEl(container);
+      if (typeof QRCode === 'function') {
+        new QRCode(container, {
+          text: url,
+          width: 196,
+          height: 196,
+          colorDark: '#004B52',
+          colorLight: '#FFFFFF',
+          correctLevel: QRCode.CorrectLevel.M,
+        });
+      }
+    }
+
+    async function fetchLatestRelease() {
+      document.getElementById('statusNote').textContent = t('loadingMeta');
+      try {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'checkUpdate' }),
+        });
+        const txt = await res.text();
+        if (txt && !txt.trim().startsWith('<')) {
+          const data = JSON.parse(txt);
+          if (data.ok && data.update) {
+            const u = data.update;
+            const hasAnyLiveApk =
+              resolveApkHref(u.apk_universal_drive_id, u.apk_universal_url) ||
+              resolveApkHref(u.apk_arm64_drive_id, u.apk_arm64_url) ||
+              resolveApkHref(u.apk_armeabi_drive_id, u.apk_armeabi_url);
+            if (hasAnyLiveApk) {
+              state.updateInfo = u;
+            }
+          }
+        }
+      } catch {
+        // Fallback to default display silently
+      }
+      render();
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('appLogo').src = EMBEDDED_LOGO_DATA_URI;
+      document.getElementById('langBtn').addEventListener('click', () => {
+        state.lang = state.lang === 'my' ? 'en' : 'my';
+        render();
+      });
+      document.getElementById('copyLinkBtn').addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(window.location.href);
+          document.getElementById('copyLinkBtn').textContent = t('copied');
+          setTimeout(() => {
+            document.getElementById('copyLinkBtn').textContent = t('copyLink');
+          }, 1800);
+        } catch {}
+      });
+      render();
+      renderPageQr();
+      fetchLatestRelease();
+    });
+  </script>
+</body>
+</html>
